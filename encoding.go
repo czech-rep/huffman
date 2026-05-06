@@ -4,10 +4,10 @@ import (
 	"fmt"
 )
 
-// module will read bytes from file. Each byte is 8 bits
-// we need to get ones and zeros string for the decoder
+// module will read or write bits to files
+// we need to get a ones and zeros string
 // for example 1 is "00000001" and 255 is "11111111"
-// but the last byte is problematic, because we don't know the length of endocing
+// but the last byte is problematic, because we don't know the length of encoding
 // encoder might have returned "11" as last byte, but "11" -> 3 -> "00000011" we would get wrong code
 // 3 -> "11000000" is also wrong. So we have to save lenght of our code
 // Solution append: last byte with length of significant bits in the previous byte

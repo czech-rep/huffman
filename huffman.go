@@ -88,7 +88,7 @@ func BuildTree(weightedStrings map[string]int) *Node { // TODO func to update tr
 	return &result
 }
 func getHuffmanMap(root *Node) map[string]string {
-	// mapping from symbols to Huffman codes
+	// build a mapping from symbols to Huffman codes
 	result := make(map[string]string)
 	nodes := []*Node{root}
 	paths := []string{""}

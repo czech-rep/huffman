@@ -1,0 +1,67 @@
+package main
+
+import (
+	"fmt"
+	"sync"
+)
+
+// Task represents a unit of work with an index.
+type Task struct {
+	Index int
+	Value int // Input value for the task
+}
+
+// Result represents the result of a task with its index for ordering.
+type Result struct {
+	Index  int
+	Output int // Output of the task
+}
+
+// process simulates a task processing function.
+func process(task Task) int {
+	// Simulate some work (e.g., squaring the input value).
+	return task.Value * task.Value
+}
+
+func main() {
+	// Define tasks to process.
+	tasks := []Task{
+		{Index: 0, Value: 2},
+		{Index: 1, Value: 3},
+		{Index: 2, Value: 5},
+		{Index: 3, Value: 7},
+	}
+
+	// Channel for sending results.
+	results := make(chan Result, len(tasks))
+
+	// WaitGroup to wait for all goroutines to complete.
+	var wg sync.WaitGroup
+
+	// Launch goroutines to process tasks.
+	for _, task := range tasks {
+		wg.Add(1)
+		go func(t Task) {
+			defer wg.Done()
+			output := process(t)
+			results <- Result{Index: t.Index, Output: output}
+		}(task)
+	}
+
+	// Close the results channel when all goroutines finish.
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+
+	// Collect results into a slice.
+	orderedResults := make([]Result, len(tasks))
+	for result := range results {
+		orderedResults[result.Index] = result
+	}
+
+	// Print results in order.
+	for _, result := range orderedResults {
+		fmt.Printf("Task %d: %d\n", result.Index, result.Output)
+	}
+}

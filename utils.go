@@ -15,8 +15,8 @@ func stringToSlice(word string) []string {
 func sliceToString(slice []string) string {
 	return strings.Join(slice, "")
 }
-func MinimumKeyByValue(mapped map[string]int) string {
-	var minKey string
+func MinimumKeyByValue(mapped map[string]int) (minKey string) {
+	minKey = ""
 	minValue := math.MaxInt
 
 	for key, value := range mapped {
@@ -25,7 +25,7 @@ func MinimumKeyByValue(mapped map[string]int) string {
 			minKey = key
 		}
 	}
-	return minKey
+	return // different way to return
 }
 func Counted(items []string) map[string]int {
 	counter := make(map[string]int)

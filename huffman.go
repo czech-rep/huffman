@@ -4,6 +4,7 @@ import (
 	"container/heap"
 	"encoding/json"
 	"fmt"
+	"sync"
 )
 
 type UnhandledCharacter string
@@ -87,7 +88,7 @@ func BuildTree(weightedStrings map[string]int) *Node { // TODO func to update tr
 	result := heap.Pop(nodeHeap).(Node)
 	return &result
 }
-func getHuffmanMap(root *Node) map[string]string {
+func getHuffmanMap(root *Node) map[string]string { // todo *map
 	// build a mapping from symbols to Huffman codes
 	result := make(map[string]string)
 	nodes := []*Node{root}
@@ -113,9 +114,12 @@ func getHuffmanMap(root *Node) map[string]string {
 }
 func Encode(root *Node, input string) (string, error) {
 	huffmanMap := getHuffmanMap(root)
+	return encode(huffmanMap, input)
+}
+func encode(huffmanMap map[string]string, input string) (string, error) {
 	var result string = ""
-	for _, item := range stringToSlice(input) {
-		if code, ok := huffmanMap[item]; ok {
+	for _, item := range input {
+		if code, ok := huffmanMap[string(item)]; ok {
 			result = result + code
 		} else {
 			return "", UnhandledCharacter(item)
@@ -123,3 +127,69 @@ func Encode(root *Node, input string) (string, error) {
 	}
 	return result, nil
 }
+
+type Task struct {
+	Idx     int
+	Content string
+}
+type Result struct {
+	Idx     int
+	Content string
+}
+
+func EncodeConcurrently(root *Node, input string) (string, error) {
+	huffmanMap := getHuffmanMap(root)
+	errors := make(chan error)
+	joinedResult := make(chan string, 1)
+	// go resultWorker(results, joinedResult)
+
+	var waitGroup sync.WaitGroup
+	inputLen := len(input)
+	step := 10
+	count := inputLen / step
+	results := make(chan Result, count)
+	index := 0
+	for i := 0; i < len(input); i += step {
+		j := i + step
+		var part string
+		if j > inputLen {
+			part = input[i:inputLen]
+		} else {
+			part = input[i:j]
+		}
+		task := Task{Idx: index, Content: part}
+		// select and abort on other error
+		waitGroup.Add(1)
+		go func() {
+			defer waitGroup.Done()
+			encodeWorker(huffmanMap, task, results, errors)
+		}()
+	}
+	waitGroup.Wait() // maybe waiting is not crucial if we wait auto for <-joinedResult
+	close(results)   // wo this result worker will not stop?
+	defer close(joinedResult)
+	return <-joinedResult, nil
+}
+
+func encodeWorker(huffmanMap map[string]string, task Task, output chan<- Result, errors chan<- error) {
+	fmt.Printf("encoding %v\n", task)
+	result, err := encode(huffmanMap, task.Content)
+	if err != nil {
+		println("error", err)
+		errors <- err
+	} else {
+		output <- Result{Idx: task.Idx, Content: result}
+	}
+}
+
+func resultWorker(chunks <-chan string, output chan<- string) {
+	result := ""
+	for item := range chunks {
+		fmt.Printf("result received %v\n", item)
+		result += item
+	}
+	output <- result
+}
+
+// another channel for errors?
+//

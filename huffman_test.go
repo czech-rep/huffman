@@ -59,3 +59,22 @@ func TestEncodeInvalidCharacter(t *testing.T) {
 		t.Errorf("mismatch error: %v", err.Error())
 	}
 }
+
+// Concurrency
+func TestEncodeConcurrently(t *testing.T) {
+	input := "n39c883x3e9j3q9ea398eaj39e8kkwnrowcorancw4nroawhfcow8hnov4ew8h7satovw8chnrowhancro8whenszhrlichrwlaqhlrshlrhsewlthswlethwaleihse;orthi'erhivt;eosiht;woeihsvtswhelwienhw89"
+	rootNode := BuildTree(Counted(stringToSlice(input)))
+
+	correct, err := Encode(rootNode, input)
+	if err != nil {
+		t.Errorf("error: %v", err)
+	}
+	res, err2 := EncodeConcurrently(rootNode, input)
+	if err2 != nil {
+		t.Errorf("error: %v", err2)
+	}
+
+	if correct != res {
+		t.Errorf("mismatch: %v, correct: %v", res, correct)
+	}
+}
